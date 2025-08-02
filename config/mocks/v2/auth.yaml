@@ -1,0 +1,47 @@
+auth:
+  - request:
+      method: GET
+      path: /login
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        message: "Login page v2"
+        endpoints:
+          - "POST /login - Login with credentials"
+        features:
+          - "Enhanced security"
+          - "OAuth support"
+
+  - request:
+      method: POST
+      path: /login
+      body:
+        username: admin
+        password: secret
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        token: "v2_xyz789"
+        version: "v2"
+        expires_in: 3600
+        token_type: "Bearer"
+      response_time: 500  # 500ms delay
+
+  - request:
+      method: POST
+      path: /login
+      body:
+        username: admin
+        password: wrongpass
+    response:
+      status: 401
+      headers:
+        Content-Type: application/json
+      body:
+        error: "Invalid credentials v2"
+        code: "AUTH_001"
+        retry_after: 300 

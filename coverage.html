@@ -1,0 +1,1016 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>config: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">mockman/internal/config/loader.go (0.0%)</option>
+				
+				<option value="file1">mockman/internal/config/proxy_loader.go (0.0%)</option>
+				
+				<option value="file2">mockman/internal/handler/handler.go (93.1%)</option>
+				
+				<option value="file3">mockman/internal/logger/logger.go (0.0%)</option>
+				
+				<option value="file4">mockman/internal/matcher/matcher.go (92.6%)</option>
+				
+				<option value="file5">mockman/internal/proxy/proxy.go (0.0%)</option>
+				
+				<option value="file6">mockman/internal/server/server.go (15.8%)</option>
+				
+				<option value="file7">mockman/main.go (23.1%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package config
+
+import (
+        "io/ioutil"
+        "log/slog"
+        "path/filepath"
+        "strings"
+
+        "mockman/internal/models"
+
+        "gopkg.in/yaml.v3"
+)
+
+// Loader handles loading mock configurations from YAML files
+type Loader struct {
+        logger *slog.Logger
+}
+
+// NewLoader creates a new configuration loader
+func NewLoader(logger *slog.Logger) *Loader <span class="cov0" title="0">{
+        return &amp;Loader{
+                logger: logger,
+        }
+}</span>
+
+// LoadMocksFromDirectory loads all mock configurations from a directory
+func (l *Loader) LoadMocksFromDirectory(dirPath string) ([]models.Mock, error) <span class="cov0" title="0">{
+        var allMocks []models.Mock
+
+        // Find all YAML files in the directory
+        mockFiles, err := filepath.Glob(filepath.Join(dirPath, "*.yaml"))
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov0" title="0">l.logger.Info("Found mock configuration files", "count", len(mockFiles), "directory", dirPath)
+
+        // Load mocks from each file
+        for _, file := range mockFiles </span><span class="cov0" title="0">{
+                mocks, err := l.loadMocksFromFile(file)
+                if err != nil </span><span class="cov0" title="0">{
+                        l.logger.Error("Error loading mocks from file", "file", file, "error", err)
+                        continue</span>
+                }
+                <span class="cov0" title="0">allMocks = append(allMocks, mocks...)</span>
+        }
+
+        <span class="cov0" title="0">l.logger.Info("Successfully loaded mock configurations", "total_mocks", len(allMocks))
+        return allMocks, nil</span>
+}
+
+// LoadMocksFromVersionedDirectory loads mock configurations with versioning support
+func (l *Loader) LoadMocksFromVersionedDirectory(baseDir string) ([]models.Mock, error) <span class="cov0" title="0">{
+        var allMocks []models.Mock
+
+        // Find all version directories (v1, v2, etc.)
+        versionDirs, err := filepath.Glob(filepath.Join(baseDir, "v*"))
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov0" title="0">l.logger.Info("Found version directories", "count", len(versionDirs), "base_directory", baseDir, "directories", versionDirs)
+
+        // Load mocks from each version directory
+        for _, versionDir := range versionDirs </span><span class="cov0" title="0">{
+                version := filepath.Base(versionDir)
+                mocks, err := l.loadMocksFromVersionDirectory(versionDir, version)
+                if err != nil </span><span class="cov0" title="0">{
+                        l.logger.Error("Error loading mocks from version directory", "version_dir", versionDir, "error", err)
+                        continue</span>
+                }
+                <span class="cov0" title="0">allMocks = append(allMocks, mocks...)</span>
+        }
+
+        <span class="cov0" title="0">l.logger.Info("Successfully loaded versioned mock configurations", "total_mocks", len(allMocks))
+        return allMocks, nil</span>
+}
+
+// loadMocksFromFile loads mock configurations from a single YAML file
+func (l *Loader) loadMocksFromFile(filePath string) ([]models.Mock, error) <span class="cov0" title="0">{
+        data, err := ioutil.ReadFile(filePath)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov0" title="0">var raw models.MockFile
+        if err := yaml.Unmarshal(data, &amp;raw); err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        // Extract prefix from filename (e.g., "auth.yaml" -&gt; "/auth")
+        <span class="cov0" title="0">prefix := l.extractPrefixFromFilename(filePath)
+
+        var all []models.Mock
+        for _, mocks := range raw </span><span class="cov0" title="0">{
+                // Apply prefix to all paths in this file
+                for i := range mocks </span><span class="cov0" title="0">{
+                        mocks[i].Request.Path = prefix + mocks[i].Request.Path
+                }</span>
+                <span class="cov0" title="0">all = append(all, mocks...)</span>
+        }
+
+        <span class="cov0" title="0">l.logger.Debug("Loaded mocks from file", "file", filePath, "prefix", prefix, "count", len(all))
+        return all, nil</span>
+}
+
+// loadMocksFromVersionDirectory loads mocks from a specific version directory
+func (l *Loader) loadMocksFromVersionDirectory(versionDir, version string) ([]models.Mock, error) <span class="cov0" title="0">{
+        var allMocks []models.Mock
+
+        // Find all YAML files in the version directory
+        mockFiles, err := filepath.Glob(filepath.Join(versionDir, "*.yaml"))
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov0" title="0">l.logger.Debug("Found mock files in version directory", "version", version, "count", len(mockFiles))
+
+        // Load mocks from each file in this version
+        for _, file := range mockFiles </span><span class="cov0" title="0">{
+                mocks, err := l.loadMocksFromVersionedFile(file, version)
+                if err != nil </span><span class="cov0" title="0">{
+                        l.logger.Error("Error loading mocks from versioned file", "file", file, "version", version, "error", err)
+                        continue</span>
+                }
+                <span class="cov0" title="0">allMocks = append(allMocks, mocks...)</span>
+        }
+
+        <span class="cov0" title="0">return allMocks, nil</span>
+}
+
+// loadMocksFromVersionedFile loads mock configurations from a file with version prefix
+func (l *Loader) loadMocksFromVersionedFile(filePath, version string) ([]models.Mock, error) <span class="cov0" title="0">{
+        data, err := ioutil.ReadFile(filePath)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov0" title="0">var raw models.MockFile
+        if err := yaml.Unmarshal(data, &amp;raw); err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        // Extract prefix from filename and add version
+        <span class="cov0" title="0">prefix := l.extractPrefixFromFilename(filePath)
+        versionedPrefix := "/" + version + prefix
+
+        var all []models.Mock
+        for _, mocks := range raw </span><span class="cov0" title="0">{
+                // Apply versioned prefix to all paths in this file
+                for i := range mocks </span><span class="cov0" title="0">{
+                        originalPath := mocks[i].Request.Path
+                        mocks[i].Request.Path = versionedPrefix + mocks[i].Request.Path
+                        l.logger.Debug("Applied versioned prefix",
+                                "original_path", originalPath,
+                                "versioned_path", mocks[i].Request.Path,
+                                "version", version,
+                                "prefix", versionedPrefix)
+                }</span>
+                <span class="cov0" title="0">all = append(all, mocks...)</span>
+        }
+
+        <span class="cov0" title="0">l.logger.Debug("Loaded versioned mocks from file", "file", filePath, "version", version, "prefix", versionedPrefix, "count", len(all))
+        return all, nil</span>
+}
+
+// extractPrefixFromFilename extracts the prefix from a filename
+// e.g., "auth.yaml" -&gt; "/auth", "users.yaml" -&gt; "/users"
+func (l *Loader) extractPrefixFromFilename(filePath string) string <span class="cov0" title="0">{
+        filename := filepath.Base(filePath)
+        // Remove .yaml extension
+        name := strings.TrimSuffix(filename, ".yaml")
+        // Add leading slash
+        return "/" + name
+}</span>
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package config
+
+import (
+        "io/ioutil"
+        "log/slog"
+        "strings"
+
+        "mockman/internal/models"
+
+        "gopkg.in/yaml.v3"
+)
+
+// ProxyLoader handles loading proxy rules from YAML files
+type ProxyLoader struct {
+        logger *slog.Logger
+}
+
+// NewProxyLoader creates a new proxy rules loader
+func NewProxyLoader(logger *slog.Logger) *ProxyLoader <span class="cov0" title="0">{
+        return &amp;ProxyLoader{
+                logger: logger,
+        }
+}</span>
+
+// LoadProxyRules loads proxy rules from a YAML file
+func (pl *ProxyLoader) LoadProxyRules(filePath string) (models.ProxyRules, error) <span class="cov0" title="0">{
+        data, err := ioutil.ReadFile(filePath)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov0" title="0">var config struct {
+                ProxyRules models.ProxyRules `yaml:"proxy_rules"`
+        }
+
+        if err := yaml.Unmarshal(data, &amp;config); err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov0" title="0">pl.logger.Info("Loaded proxy rules", "count", len(config.ProxyRules), "file", filePath)
+
+        // Log each proxy rule
+        for i, rule := range config.ProxyRules </span><span class="cov0" title="0">{
+                pl.logger.Debug("Proxy rule loaded",
+                        "index", i+1,
+                        "path", rule.Path,
+                        "target_url", rule.TargetURL,
+                        "timeout", rule.Timeout)
+        }</span>
+
+        <span class="cov0" title="0">return config.ProxyRules, nil</span>
+}
+
+// FindMatchingProxyRule finds a proxy rule that matches the given path
+func (pl *ProxyLoader) FindMatchingProxyRule(path string, rules models.ProxyRules) *models.ProxyRule <span class="cov0" title="0">{
+        for _, rule := range rules </span><span class="cov0" title="0">{
+                if pl.pathMatches(path, rule.Path) </span><span class="cov0" title="0">{
+                        pl.logger.Debug("Found matching proxy rule",
+                                "path", path,
+                                "rule_path", rule.Path,
+                                "target_url", rule.TargetURL)
+                        return &amp;rule
+                }</span>
+        }
+        <span class="cov0" title="0">return nil</span>
+}
+
+// pathMatches checks if a path matches a pattern
+// Supports wildcard patterns like "/api/*", "/users/:id", etc.
+func (pl *ProxyLoader) pathMatches(actualPath, pattern string) bool <span class="cov0" title="0">{
+        // Handle wildcard patterns
+        if strings.HasSuffix(pattern, "/*") </span><span class="cov0" title="0">{
+                prefix := strings.TrimSuffix(pattern, "/*")
+                return strings.HasPrefix(actualPath, prefix)
+        }</span>
+
+        // Handle parameter patterns like "/users/:id"
+        <span class="cov0" title="0">if strings.Contains(pattern, ":") </span><span class="cov0" title="0">{
+                return pl.matchParameterizedPath(actualPath, pattern)
+        }</span>
+
+        // Exact match
+        <span class="cov0" title="0">return actualPath == pattern</span>
+}
+
+// matchParameterizedPath matches paths with parameters
+func (pl *ProxyLoader) matchParameterizedPath(actualPath, pattern string) bool <span class="cov0" title="0">{
+        actualParts := strings.Split(strings.Trim(actualPath, "/"), "/")
+        patternParts := strings.Split(strings.Trim(pattern, "/"), "/")
+
+        if len(actualParts) != len(patternParts) </span><span class="cov0" title="0">{
+                return false
+        }</span>
+
+        <span class="cov0" title="0">for i, patternPart := range patternParts </span><span class="cov0" title="0">{
+                if strings.HasPrefix(patternPart, ":") </span><span class="cov0" title="0">{
+                        continue</span> // Parameter matches anything
+                }
+                <span class="cov0" title="0">if actualParts[i] != patternPart </span><span class="cov0" title="0">{
+                        return false
+                }</span>
+        }
+
+        <span class="cov0" title="0">return true</span>
+}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package handler
+
+import (
+        "encoding/json"
+        "log/slog"
+        "net/http"
+        "time"
+
+        "mockman/internal/config"
+        "mockman/internal/matcher"
+        "mockman/internal/models"
+        "mockman/internal/proxy"
+
+        "github.com/labstack/echo/v4"
+)
+
+// Handler handles HTTP requests and returns mock responses
+type Handler struct {
+        logger      *slog.Logger
+        matcher     *matcher.Matcher
+        proxy       *proxy.Proxy
+        enableProxy bool
+        proxyRules  models.ProxyRules
+        proxyLoader *config.ProxyLoader
+}
+
+// NewHandler creates a new HTTP handler
+func NewHandler(logger *slog.Logger, matcher *matcher.Matcher, enableProxy bool, proxyRules models.ProxyRules) *Handler <span class="cov8" title="1">{
+        return &amp;Handler{
+                logger:      logger,
+                matcher:     matcher,
+                proxy:       proxy.NewProxy(logger),
+                enableProxy: enableProxy,
+                proxyRules:  proxyRules,
+                proxyLoader: config.NewProxyLoader(logger),
+        }
+}</span>
+
+// HandleRequest handles incoming HTTP requests and returns appropriate mock responses
+func (h *Handler) HandleRequest(c echo.Context) error <span class="cov8" title="1">{
+        req := c.Request()
+        startTime := time.Now()
+
+        h.logger.Info("Incoming request",
+                "method", req.Method,
+                "path", req.URL.Path,
+                "remote_addr", req.RemoteAddr)
+
+        // Find matching mock
+        mock, mockIndex := h.matcher.FindMatchingMock(c)
+        if mock == nil </span><span class="cov8" title="1">{
+                duration := time.Since(startTime)
+                h.logger.Warn("No mock found for request",
+                        "method", req.Method,
+                        "path", req.URL.Path,
+                        "duration", duration)
+
+                // Try to find matching proxy rule
+                if h.enableProxy &amp;&amp; len(h.proxyRules) &gt; 0 </span><span class="cov8" title="1">{
+                        proxyRule := h.proxyLoader.FindMatchingProxyRule(req.URL.Path, h.proxyRules)
+                        if proxyRule != nil </span><span class="cov8" title="1">{
+                                h.logger.Info("Found matching proxy rule",
+                                        "method", req.Method,
+                                        "path", req.URL.Path,
+                                        "rule_path", proxyRule.Path,
+                                        "target_url", proxyRule.TargetURL)
+                                return h.proxy.ForwardRequest(c, models.ProxyConfig{
+                                        TargetURL: proxyRule.TargetURL,
+                                        Headers:   proxyRule.Headers,
+                                        Timeout:   proxyRule.Timeout,
+                                })
+                        }</span>
+                }
+
+                <span class="cov8" title="1">return c.JSON(http.StatusNotFound, map[string]string{"error": "no matching mock found"})</span>
+        }
+
+        // Apply response time delay if configured
+        <span class="cov8" title="1">if mock.Response.ResponseTime &gt; 0 </span><span class="cov8" title="1">{
+                h.logger.Debug("Applying response time delay",
+                        "mock_id", mockIndex+1,
+                        "response_time_ms", mock.Response.ResponseTime)
+                time.Sleep(time.Duration(mock.Response.ResponseTime) * time.Millisecond)
+        }</span>
+
+        <span class="cov8" title="1">duration := time.Since(startTime)
+        h.logger.Info("Mock response sent",
+                "mock_id", mockIndex+1,
+                "method", mock.Request.Method,
+                "path", mock.Request.Path,
+                "status", mock.Response.Status,
+                "duration", duration,
+                "configured_delay_ms", mock.Response.ResponseTime)
+
+        // Set response headers
+        for k, v := range mock.Response.Headers </span><span class="cov8" title="1">{
+                c.Response().Header().Set(k, v)
+        }</span>
+
+        // Set response status
+        <span class="cov8" title="1">c.Response().WriteHeader(mock.Response.Status)
+
+        // Write response body
+        if mock.Response.Body != nil </span><span class="cov8" title="1">{
+                respBody, err := json.Marshal(mock.Response.Body)
+                if err != nil </span><span class="cov0" title="0">{
+                        h.logger.Error("Failed to marshal response body", "error", err)
+                        return c.JSON(http.StatusInternalServerError, map[string]string{"error": "internal server error"})
+                }</span>
+                <span class="cov8" title="1">c.Response().Write(respBody)</span>
+        }
+
+        <span class="cov8" title="1">return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package logger
+
+import (
+        "log/slog"
+        "os"
+        "strings"
+)
+
+// Config holds logger configuration
+type Config struct {
+        Level string
+}
+
+// NewLogger creates a new structured logger with the given configuration
+func NewLogger(config Config) *slog.Logger <span class="cov0" title="0">{
+        // Parse log level
+        logLevel := slog.LevelInfo
+        if config.Level != "" </span><span class="cov0" title="0">{
+                switch strings.ToUpper(config.Level) </span>{
+                case "DEBUG":<span class="cov0" title="0">
+                        logLevel = slog.LevelDebug</span>
+                case "INFO":<span class="cov0" title="0">
+                        logLevel = slog.LevelInfo</span>
+                case "WARN":<span class="cov0" title="0">
+                        logLevel = slog.LevelWarn</span>
+                case "ERROR":<span class="cov0" title="0">
+                        logLevel = slog.LevelError</span>
+                }
+        }
+
+        // Create logger with text handler
+        <span class="cov0" title="0">logger := slog.New(slog.NewTextHandler(os.Stdout, &amp;slog.HandlerOptions{
+                Level: logLevel,
+        }))
+
+        // Set as default logger
+        slog.SetDefault(logger)
+
+        return logger</span>
+}
+
+// NewLoggerFromEnv creates a new logger using environment variables
+func NewLoggerFromEnv() *slog.Logger <span class="cov0" title="0">{
+        config := Config{
+                Level: os.Getenv("LOG_LEVEL"),
+        }
+        return NewLogger(config)
+}</span>
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">package matcher
+
+import (
+        "bytes"
+        "encoding/json"
+        "io"
+        "log/slog"
+        "strings"
+
+        "mockman/internal/models"
+
+        "github.com/labstack/echo/v4"
+)
+
+// Matcher handles request matching logic
+type Matcher struct {
+        logger *slog.Logger
+        mocks  []models.Mock
+}
+
+// NewMatcher creates a new request matcher
+func NewMatcher(logger *slog.Logger, mocks []models.Mock) *Matcher <span class="cov8" title="1">{
+        return &amp;Matcher{
+                logger: logger,
+                mocks:  mocks,
+        }
+}</span>
+
+// FindMatchingMock finds a mock that matches the given request
+func (m *Matcher) FindMatchingMock(c echo.Context) (*models.Mock, int) <span class="cov8" title="1">{
+        req := c.Request()
+
+        for i, mock := range m.mocks </span><span class="cov8" title="1">{
+                if m.isMatch(c, mock) </span><span class="cov8" title="1">{
+                        m.logger.Info("Mock matched",
+                                "mock_id", i+1,
+                                "method", mock.Request.Method,
+                                "path", mock.Request.Path,
+                                "status", mock.Response.Status)
+                        return &amp;mock, i
+                }</span>
+        }
+
+        <span class="cov8" title="1">m.logger.Warn("No mock found for request",
+                "method", req.Method,
+                "path", req.URL.Path)
+        return nil, -1</span>
+}
+
+// isMatch checks if a request matches a mock configuration
+func (m *Matcher) isMatch(c echo.Context, mock models.Mock) bool <span class="cov8" title="1">{
+        req := c.Request()
+
+        // Match method
+        if !strings.EqualFold(req.Method, mock.Request.Method) </span><span class="cov8" title="1">{
+                m.logger.Debug("Method mismatch",
+                        "expected", mock.Request.Method,
+                        "got", req.Method)
+                return false
+        }</span>
+
+        // Match path (exact or parameterized)
+        <span class="cov8" title="1">if !m.matchPath(req.URL.Path, mock.Request.Path) </span><span class="cov8" title="1">{
+                m.logger.Debug("Path mismatch",
+                        "expected", mock.Request.Path,
+                        "got", req.URL.Path)
+                return false
+        }</span>
+
+        // Match headers
+        <span class="cov8" title="1">for key, val := range mock.Request.Headers </span><span class="cov8" title="1">{
+                if req.Header.Get(key) != val </span><span class="cov8" title="1">{
+                        m.logger.Debug("Header mismatch",
+                                "header", key,
+                                "expected", val,
+                                "got", req.Header.Get(key))
+                        return false
+                }</span>
+        }
+
+        // Match query params
+        <span class="cov8" title="1">q := req.URL.Query()
+        for key, val := range mock.Request.Query </span><span class="cov8" title="1">{
+                if q.Get(key) != val </span><span class="cov8" title="1">{
+                        m.logger.Debug("Query mismatch",
+                                "param", key,
+                                "expected", val,
+                                "got", q.Get(key))
+                        return false
+                }</span>
+        }
+
+        // Match body
+        <span class="cov8" title="1">if mock.Request.Body != nil </span><span class="cov8" title="1">{
+                buf, err := io.ReadAll(req.Body)
+                if err != nil </span><span class="cov0" title="0">{
+                        m.logger.Error("Failed to read request body", "error", err)
+                        return false
+                }</span>
+                <span class="cov8" title="1">req.Body = io.NopCloser(bytes.NewReader(buf)) // reset reader
+                if !m.bodyMatches(mock.Request.Body, buf) </span><span class="cov8" title="1">{
+                        m.logger.Debug("Body mismatch",
+                                "expected", mock.Request.Body,
+                                "got", string(buf))
+                        return false
+                }</span>
+        }
+
+        <span class="cov8" title="1">return true</span>
+}
+
+// matchPath checks if the actual path matches the expected path (with parameter support)
+func (m *Matcher) matchPath(actual, expected string) bool <span class="cov8" title="1">{
+        // Basic match: exact or with ":param" support
+        aParts := strings.Split(strings.Trim(actual, "/"), "/")
+        eParts := strings.Split(strings.Trim(expected, "/"), "/")
+
+        if len(aParts) != len(eParts) </span><span class="cov8" title="1">{
+                return false
+        }</span>
+
+        <span class="cov8" title="1">for i := range aParts </span><span class="cov8" title="1">{
+                if strings.HasPrefix(eParts[i], ":") </span><span class="cov8" title="1">{
+                        continue</span>
+                }
+                <span class="cov8" title="1">if aParts[i] != eParts[i] </span><span class="cov8" title="1">{
+                        return false
+                }</span>
+        }
+        <span class="cov8" title="1">return true</span>
+}
+
+// bodyMatches checks if the request body matches the expected body
+func (m *Matcher) bodyMatches(expected map[string]any, body []byte) bool <span class="cov8" title="1">{
+        var actual map[string]any
+        if err := json.Unmarshal(body, &amp;actual); err != nil </span><span class="cov8" title="1">{
+                return false
+        }</span>
+
+        // Use JSON marshaling to normalize the comparison
+        <span class="cov8" title="1">expectedJSON, err := json.Marshal(expected)
+        if err != nil </span><span class="cov0" title="0">{
+                return false
+        }</span>
+
+        <span class="cov8" title="1">actualJSON, err := json.Marshal(actual)
+        if err != nil </span><span class="cov0" title="0">{
+                return false
+        }</span>
+
+        <span class="cov8" title="1">return string(expectedJSON) == string(actualJSON)</span>
+}
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">package proxy
+
+import (
+        "bytes"
+        "context"
+        "io"
+        "log/slog"
+        "net/http"
+        "time"
+
+        "mockman/internal/models"
+        "github.com/labstack/echo/v4"
+)
+
+// Proxy handles request forwarding to backend services
+type Proxy struct {
+        logger *slog.Logger
+        client *http.Client
+}
+
+// NewProxy creates a new proxy instance
+func NewProxy(logger *slog.Logger) *Proxy <span class="cov0" title="0">{
+        return &amp;Proxy{
+                logger: logger,
+                client: &amp;http.Client{
+                        Timeout: 30 * time.Second, // Default timeout
+                },
+        }
+}</span>
+
+// ForwardRequest forwards the request to the target URL
+func (p *Proxy) ForwardRequest(c echo.Context, config models.ProxyConfig) error <span class="cov0" title="0">{
+        req := c.Request()
+        
+        // Create target URL
+        targetURL := config.TargetURL + req.URL.Path
+        if req.URL.RawQuery != "" </span><span class="cov0" title="0">{
+                targetURL += "?" + req.URL.RawQuery
+        }</span>
+
+        <span class="cov0" title="0">p.logger.Info("Forwarding request to backend",
+                "method", req.Method,
+                "original_path", req.URL.Path,
+                "target_url", targetURL)
+
+        // Read request body
+        var body io.Reader
+        if req.Body != nil </span><span class="cov0" title="0">{
+                bodyBytes, err := io.ReadAll(req.Body)
+                if err != nil </span><span class="cov0" title="0">{
+                        p.logger.Error("Failed to read request body", "error", err)
+                        return c.JSON(http.StatusInternalServerError, map[string]string{"error": "failed to read request body"})
+                }</span>
+                <span class="cov0" title="0">req.Body = io.NopCloser(bytes.NewReader(bodyBytes)) // Reset body for potential reuse
+                body = bytes.NewReader(bodyBytes)</span>
+        }
+
+        // Create new request
+        <span class="cov0" title="0">proxyReq, err := http.NewRequestWithContext(context.Background(), req.Method, targetURL, body)
+        if err != nil </span><span class="cov0" title="0">{
+                p.logger.Error("Failed to create proxy request", "error", err)
+                return c.JSON(http.StatusInternalServerError, map[string]string{"error": "failed to create proxy request"})
+        }</span>
+
+        // Copy headers from original request
+        <span class="cov0" title="0">for key, values := range req.Header </span><span class="cov0" title="0">{
+                for _, value := range values </span><span class="cov0" title="0">{
+                        proxyReq.Header.Add(key, value)
+                }</span>
+        }
+
+        // Add custom headers from config
+        <span class="cov0" title="0">for key, value := range config.Headers </span><span class="cov0" title="0">{
+                proxyReq.Header.Set(key, value)
+        }</span>
+
+        // Set timeout if configured
+        <span class="cov0" title="0">if config.Timeout &gt; 0 </span><span class="cov0" title="0">{
+                ctx, cancel := context.WithTimeout(context.Background(), time.Duration(config.Timeout)*time.Second)
+                defer cancel()
+                proxyReq = proxyReq.WithContext(ctx)
+        }</span>
+
+        // Execute request
+        <span class="cov0" title="0">startTime := time.Now()
+        resp, err := p.client.Do(proxyReq)
+        if err != nil </span><span class="cov0" title="0">{
+                p.logger.Error("Failed to forward request", "error", err, "target_url", targetURL)
+                return c.JSON(http.StatusBadGateway, map[string]string{"error": "failed to forward request to backend"})
+        }</span>
+        <span class="cov0" title="0">defer resp.Body.Close()
+
+        duration := time.Since(startTime)
+        p.logger.Info("Backend response received",
+                "method", req.Method,
+                "path", req.URL.Path,
+                "status", resp.StatusCode,
+                "duration", duration)
+
+        // Copy response headers
+        for key, values := range resp.Header </span><span class="cov0" title="0">{
+                for _, value := range values </span><span class="cov0" title="0">{
+                        c.Response().Header().Add(key, value)
+                }</span>
+        }
+
+        // Set response status
+        <span class="cov0" title="0">c.Response().WriteHeader(resp.StatusCode)
+
+        // Copy response body
+        _, err = io.Copy(c.Response(), resp.Body)
+        if err != nil </span><span class="cov0" title="0">{
+                p.logger.Error("Failed to copy response body", "error", err)
+                return c.JSON(http.StatusInternalServerError, map[string]string{"error": "failed to copy response body"})
+        }</span>
+
+        <span class="cov0" title="0">return nil</span>
+} </pre>
+		
+		<pre class="file" id="file6" style="display: none">package server
+
+import (
+        "log/slog"
+        "net/http"
+        "os"
+        "time"
+
+        "mockman/internal/config"
+        "mockman/internal/handler"
+        "mockman/internal/logger"
+        "mockman/internal/matcher"
+        "mockman/internal/models"
+
+        "github.com/labstack/echo/v4"
+)
+
+// Config holds server configuration
+type Config struct {
+        Port             string
+        MockConfigPath   string
+        LogLevel         string
+        EnableVersioning bool
+        EnableProxy      bool
+        ProxyRulesPath   string
+}
+
+// Server represents the mock API server
+type Server struct {
+        config *Config
+        logger *slog.Logger
+        echo   *echo.Echo
+}
+
+// NewServer creates a new server instance
+func NewServer(config *Config) *Server <span class="cov8" title="1">{
+        // Initialize logger
+        logger := logger.NewLoggerFromEnv()
+
+        // Create Echo instance
+        e := echo.New()
+
+        e.HideBanner = true
+
+        return &amp;Server{
+                config: config,
+                logger: logger,
+                echo:   e,
+        }
+}</span>
+
+// Start initializes and starts the server
+func (s *Server) Start() error <span class="cov0" title="0">{
+        // Load mock configurations
+        loader := config.NewLoader(s.logger)
+        var mocks []models.Mock
+        var err error
+
+        if s.config.EnableVersioning </span><span class="cov0" title="0">{
+                s.logger.Info("Loading versioned mock configurations")
+                mocks, err = loader.LoadMocksFromVersionedDirectory(s.config.MockConfigPath)
+        }</span> else<span class="cov0" title="0"> {
+                s.logger.Info("Loading standard mock configurations")
+                mocks, err = loader.LoadMocksFromDirectory(s.config.MockConfigPath)
+        }</span>
+
+        <span class="cov0" title="0">if err != nil </span><span class="cov0" title="0">{
+                s.logger.Error("Failed to load mock configurations", "error", err)
+                os.Exit(1)
+        }</span>
+
+        // Log mock endpoints configuration
+        <span class="cov0" title="0">s.logger.Info("Mock endpoints configuration loaded",
+                "endpoints", func() []map[string]interface{} </span><span class="cov0" title="0">{
+                        var endpoints []map[string]interface{}
+                        for i, mock := range mocks </span><span class="cov0" title="0">{
+                                endpoints = append(endpoints, map[string]interface{}{
+                                        "id":     i + 1,
+                                        "method": mock.Request.Method,
+                                        "path":   mock.Request.Path,
+                                        "status": mock.Response.Status,
+                                })
+                                // Debug log for each endpoint
+                                s.logger.Debug("Loaded mock endpoint",
+                                        "id", i+1,
+                                        "method", mock.Request.Method,
+                                        "path", mock.Request.Path,
+                                        "status", mock.Response.Status)
+                        }</span>
+                        <span class="cov0" title="0">return endpoints</span>
+                }())
+
+        // Load proxy rules if enabled
+        <span class="cov0" title="0">var proxyRules models.ProxyRules
+        if s.config.EnableProxy &amp;&amp; s.config.ProxyRulesPath != "" </span><span class="cov0" title="0">{
+                proxyLoader := config.NewProxyLoader(s.logger)
+                rules, err := proxyLoader.LoadProxyRules(s.config.ProxyRulesPath)
+                if err != nil </span><span class="cov0" title="0">{
+                        s.logger.Error("Failed to load proxy rules", "error", err)
+                        os.Exit(1)
+                }</span>
+                <span class="cov0" title="0">proxyRules = rules</span>
+        }
+
+        // Initialize matcher and handler
+        <span class="cov0" title="0">matcher := matcher.NewMatcher(s.logger, mocks)
+        requestHandler := handler.NewHandler(s.logger, matcher, s.config.EnableProxy, proxyRules)
+
+        // Setup routes
+        s.echo.GET("/health", func(c echo.Context) error </span><span class="cov0" title="0">{
+                return c.JSON(http.StatusOK, map[string]interface{}{
+                        "status":    "healthy",
+                        "service":   "mockman",
+                        "version":   "1.0.0",
+                        "timestamp": time.Now().UTC(),
+                })
+        }</span>)
+        <span class="cov0" title="0">s.echo.Any("/*", requestHandler.HandleRequest)
+
+        // Start server
+        s.logger.Info("Starting Mockman API Mock Server",
+                "port", s.config.Port,
+                "mock_config_path", s.config.MockConfigPath,
+                "total_endpoints", len(mocks))
+
+        return s.echo.Start(":" + s.config.Port)</span>
+}
+
+// Stop gracefully stops the server
+func (s *Server) Stop() error <span class="cov8" title="1">{
+        s.logger.Info("Stopping Mockman API Mock Server")
+        return s.echo.Close()
+}</span>
+</pre>
+		
+		<pre class="file" id="file7" style="display: none">package main
+
+import (
+        "os"
+
+        "mockman/internal/server"
+)
+
+func main() <span class="cov0" title="0">{
+        // Get configuration from environment variables
+        port := getEnv("PORT", "8082")
+        mockConfigPath := getEnv("MOCK_CONFIG_PATH", "config/mocks")
+        logLevel := getEnv("LOG_LEVEL", "INFO")
+        enableVersioning := getEnv("ENABLE_VERSIONING", "false") == "true"
+        enableProxy := getEnv("ENABLE_PROXY", "false") == "true"
+        proxyRulesPath := getEnv("PROXY_RULES_PATH", "config/proxy-rules.yaml")
+
+        // Create server configuration
+        config := &amp;server.Config{
+                Port:             port,
+                MockConfigPath:   mockConfigPath,
+                LogLevel:         logLevel,
+                EnableVersioning: enableVersioning,
+                EnableProxy:      enableProxy,
+                ProxyRulesPath:   proxyRulesPath,
+        }
+
+        // Create and start server
+        srv := server.NewServer(config)
+        if err := srv.Start(); err != nil </span><span class="cov0" title="0">{
+                os.Exit(1)
+        }</span>
+}
+
+// getEnv gets an environment variable with a fallback default value
+func getEnv(key, defaultValue string) string <span class="cov8" title="1">{
+        if value := os.Getenv(key); value != "" </span><span class="cov8" title="1">{
+                return value
+        }</span>
+        <span class="cov8" title="1">return defaultValue</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>

@@ -1,0 +1,34 @@
+# Proxy Rules Configuration
+# Define which paths should be proxied to which backends
+
+proxy_rules:
+  # Proxy all /api/* requests to backend API
+  - path: "/api/*"
+    target_url: "https://api.example.com"
+    timeout: 30
+    headers:
+      X-API-Key: "your-api-key"
+      X-Source: "mockman-proxy"
+
+  # Proxy all /external/* requests to external service
+  - path: "/external/*"
+    target_url: "https://jsonplaceholder.typicode.com"
+    timeout: 10
+    headers:
+      X-Source: "mockman-proxy"
+
+  # Proxy specific endpoint to different backend
+  - path: "/auth/real"
+    target_url: "https://auth-service.example.com"
+    timeout: 15
+    headers:
+      X-Service: "auth"
+      X-Source: "mockman-proxy"
+
+  # Proxy with custom headers
+  - path: "/payment/*"
+    target_url: "https://payment-gateway.example.com"
+    timeout: 20
+    headers:
+      Authorization: "Bearer payment-token"
+      X-Source: "mockman-proxy" 

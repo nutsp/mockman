@@ -1,0 +1,40 @@
+auth:
+  - request:
+      method: GET
+      path: /login
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        message: "Login page v1"
+        endpoints:
+          - "POST /login - Login with credentials"
+
+  - request:
+      method: POST
+      path: /login
+      body:
+        username: admin
+        password: secret
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        token: "v1_abc123"
+        version: "v1"
+      response_time: 1000  # 1 second delay
+
+  - request:
+      method: POST
+      path: /login
+      body:
+        username: admin
+        password: wrongpass
+    response:
+      status: 401
+      headers:
+        Content-Type: application/json
+      body:
+        error: "Invalid credentials v1" 

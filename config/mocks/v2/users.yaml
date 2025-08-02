@@ -1,0 +1,60 @@
+users:
+  - request:
+      method: GET
+      path: /list
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        version: "v2"
+        pagination:
+          page: 1
+          limit: 10
+          total: 2
+        users:
+          - id: 1
+            name: "John Doe"
+            email: "john@example.com"
+            created_at: "2024-01-15T10:00:00Z"
+            updated_at: "2024-01-15T10:00:00Z"
+          - id: 2
+            name: "Jane Doe"
+            email: "jane@example.com"
+            created_at: "2024-01-15T11:00:00Z"
+            updated_at: "2024-01-15T11:00:00Z"
+
+  - request:
+      method: POST
+      path: /create
+      headers:
+        Content-Type: application/json
+      body:
+        name: "New User"
+        email: "newuser@example.com"
+    response:
+      status: 201
+      headers:
+        Content-Type: application/json
+      body:
+        id: 3
+        name: "New User"
+        email: "newuser@example.com"
+        version: "v2"
+        created_at: "2024-01-15T12:00:00Z"
+        message: "User created successfully"
+
+  - request:
+      method: GET
+      path: /1
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        id: 1
+        name: "John Doe"
+        email: "john@example.com"
+        version: "v2"
+        created_at: "2024-01-15T10:00:00Z"
+        updated_at: "2024-01-15T10:00:00Z" 

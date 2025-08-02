@@ -1,0 +1,25 @@
+proxy:
+  - request:
+      method: GET
+      path: /external-api/users
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        message: "This is a mock response for external API"
+        note: "If proxy is enabled, this would be forwarded to real backend"
+
+  - request:
+      method: POST
+      path: /external-api/data
+      body:
+        action: "create"
+        data: "test"
+    response:
+      status: 201
+      headers:
+        Content-Type: application/json
+      body:
+        id: "ext_123"
+        message: "External API mock response" 

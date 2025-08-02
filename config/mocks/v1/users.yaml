@@ -1,0 +1,50 @@
+users:
+  - request:
+      method: GET
+      path: /list
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        version: "v1"
+        users:
+          - id: 1
+            name: "John Doe"
+            email: "john@example.com"
+          - id: 2
+            name: "Jane Doe"
+            email: "jane@example.com"
+      response_time: 2000  # 2 seconds delay
+
+  - request:
+      method: POST
+      path: /create
+      headers:
+        Content-Type: application/json
+      body:
+        name: "New User"
+        email: "newuser@example.com"
+    response:
+      status: 201
+      headers:
+        Content-Type: application/json
+      body:
+        id: 3
+        name: "New User"
+        email: "newuser@example.com"
+        version: "v1"
+        message: "User created successfully"
+
+  - request:
+      method: GET
+      path: /1
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        id: 1
+        name: "John Doe"
+        email: "john@example.com"
+        version: "v1" 
